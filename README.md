@@ -1,1 +1,36 @@
-# food-tracker
+# Plateful
+
+A calorie and macro tracker for your phone. Snap a photo of your food and Claude works out what is on the plate, how much, and the calories, protein, carbs and fat. It logs it against your daily goals.
+
+## What it does
+
+- **Scan food:** take a photo of a meal. Claude lists each food with its amount and calories.
+- **Food label:** photo of a nutrition table. Claude reads the numbers for one serving.
+- **Barcode:** photo of the barcode, or type the number. It is looked up in Open Food Facts. If the phone can't read it or it isn't found, Claude identifies the pack from the photo.
+- **Describe it:** type "chicken shawarma and a Coke" and Claude estimates it.
+- **Manual entry**, and **Log again** for foods you eat often.
+- **Fix results:** say what's wrong ("2 eggs, not 3, no butter") and Claude corrects it. You can also edit any item, add items, change servings, the time or the day.
+- **Today:** calories left on the plate, protein, carbs and fat rings, the week strip, a streak, and the meals list.
+- **Progress:** calories for the last 14 days against your goal, 7-day averages, and a weight chart.
+- **Profile:** works out your calorie and macro goals from age, height, weight, activity and goal (Mifflin-St Jeor). You can type your own numbers instead.
+
+Photo estimates are a best guess and are often 10 to 30% off, mostly on portion size.
+
+## Two ways to use it
+
+**Inside Claude (the artifact link):** photos are read by Claude with no API key. Your log is saved to your Claude account.
+
+**From GitHub Pages:** open **https://faiqthelegendpr012228-del.github.io/food-tracker/**. In Safari, tap Share, then **Add to Home Screen**. In **Profile → Photo analysis**, paste an Anthropic API key from console.anthropic.com. Each photo costs about 2 to 3 cents on Claude Opus 5.5, less on Sonnet or Haiku (you choose the model in Profile). The key is kept only on the phone and is sent only to Anthropic. The log is saved on the phone, so use **Copy backup** now and then.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `index.html` | The app |
+| `vendor/anthropic.mjs` | Anthropic's official JavaScript SDK (`@anthropic-ai/sdk` 1.20.0), bundled into one file, used only on GitHub Pages |
+| `sw.js` | Offline support |
+| `manifest.webmanifest`, `icon-*.png` | Home Screen name and icon |
+
+## Updating
+
+After changing a file, change `CACHE` in `sw.js` (for example `plateful-v2`). Phones then get the new copy the next time they open the app online.
