@@ -1,4 +1,4 @@
-const CACHE = "plateful-v3";
+const CACHE = "plateful-v4";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./vendor/anthropic.mjs", "./vendor/genai.mjs"];
 
 self.addEventListener("install", e => {

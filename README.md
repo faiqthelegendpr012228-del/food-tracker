@@ -11,6 +11,7 @@ A calorie and macro tracker for your phone. Snap a photo of your food and Claude
 - **Manual entry**, and **Log again** for foods you eat often.
 - **Fix results:** say what's wrong ("2 eggs, not 3, no butter") and Claude corrects it. You can also edit any item, add items, change servings, the time or the day.
 - **Today:** calories left on the plate, protein, carbs and fat rings, the week strip, a streak, and the meals list.
+- **Water:** a daily water goal worked out from your weight (about 35 ml per kg), plus more if you train and if you live somewhere hot. Log a glass (250 ml), 500 ml or any amount from the Today screen. You can set your own goal in Profile.
 - **Progress:** calories for the last 14 days against your goal, 7-day averages, and a weight chart.
 - **Profile:** works out your calorie and macro goals from age, height, weight, activity and goal (Mifflin-St Jeor). You can type your own numbers instead.
 
@@ -41,4 +42,4 @@ Keys are kept only on the phone and are sent only to Google or Anthropic.
 
 ## Updating
 
-After changing a file, change `CACHE` in `sw.js` (for example `plateful-v4`). Phones then get the new copy the next time they open the app online.
+After changing a file, change `CACHE` in `sw.js` (for example `plateful-v5`). Phones then get the new copy the next time they open the app online.
