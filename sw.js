@@ -1,5 +1,5 @@
-const CACHE = "plateful-v1";
-const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./vendor/anthropic.mjs"];
+const CACHE = "plateful-v2";
+const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./vendor/anthropic.mjs", "./vendor/genai.mjs"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -16,7 +16,7 @@ self.addEventListener("fetch", e => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   const isFont = url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com";
-  // Claude and Open Food Facts always go to the network.
+  // Claude, Gemini and Open Food Facts always go to the network.
   if (url.origin !== self.location.origin && !isFont) return;
 
   // The page: try the network for updates, fall back to the saved copy when offline.
@@ -29,7 +29,7 @@ self.addEventListener("fetch", e => {
     return;
   }
 
-  // Everything else (icons, fonts, the Claude SDK): saved copy first, network to fill the cache.
+  // Everything else (icons, fonts, the SDKs): saved copy first, network to fill the cache.
   e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
     if (res.ok || res.type === "opaque") { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
     return res;

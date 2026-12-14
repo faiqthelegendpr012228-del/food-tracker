@@ -94,6 +94,7 @@ a{color:var(--focus)}
 .row>*{flex:1 1 130px}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:440px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .btn{min-height:48px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);font-weight:600;padding:0 16px}
 .btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .btn.red{color:var(--hot)}
@@ -261,7 +262,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const LS='plateful-v1',LSK='plateful-key';
+const LS='plateful-v1',LSK='plateful-key',LSG='plateful-gkey',LSGM='plateful-gmodel';
 const MODELS=[['claude-opus-5-5','Claude Opus 5.5 (best, about 2 to 3 cents a photo)'],['claude-sonnet-5-5','Claude Sonnet 5.5 (cheaper)'],['claude-haiku-5-5','Claude Haiku 5.5 (cheapest, rougher)']];
 const pad=x=>String(x).padStart(2,'0');
 const dk=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -287,14 +288,16 @@ const ICON={
 };
 
 /* ---------- state ---------- */
-const blank=()=>({profile:null,goals:{cal:2000,p:130,c:220,f:65},meals:{},weights:{},model:'claude-opus-5-5',onboarded:false});
+const blank=()=>({profile:null,goals:{cal:2000,p:130,c:220,f:65},meals:{},weights:{},model:'claude-opus-5-5',ai:'gemini',gmodel:'',onboarded:false});
 function cleanGoals(g){g=g||{};return{cal:r0(g.cal)||2000,p:r0(g.p),c:r0(g.c),f:r0(g.f)}}
 function cleanItem(i){i=i||{};return{name:str(i.name,60)||'Item',amount:str(i.amount,40),grams:r0(i.grams),calories:r0(i.calories),protein:r1(i.protein),carbs:r1(i.carbs),fat:r1(i.fat)}}
 function cleanMeal(m){m=m||{};const img=typeof m.img==='string'&&m.img.startsWith('data:image/')?m.img:'';return{id:str(m.id,40)||uid(),ts:Number(m.ts)||Date.now(),day:/^\d{4}-\d\d-\d\d$/.test(m.day)?m.day:today(),name:str(m.name,60)||'Meal',items:(Array.isArray(m.items)?m.items:[]).slice(0,40).map(cleanItem),servings:n(m.servings)||1,img,src:str(m.src,12),note:str(m.note,240)}}
-function cleanState(v){const s=blank();if(!v||typeof v!=='object')return s;s.goals=cleanGoals(v.goals);s.profile=v.profile&&typeof v.profile==='object'?v.profile:null;s.onboarded=!!v.onboarded;if(MODELS.some(m=>m[0]===v.model))s.model=v.model;for(const m of Object.values(v.meals||{})){const c=cleanMeal(m);s.meals[c.id]=c}for(const[d,k]of Object.entries(v.weights||{}))if(/^\d{4}-\d\d-\d\d$/.test(d)&&n(k))s.weights[d]=r1(k);return s}
+function cleanState(v){const s=blank();if(!v||typeof v!=='object')return s;s.goals=cleanGoals(v.goals);s.profile=v.profile&&typeof v.profile==='object'?v.profile:null;s.onboarded=!!v.onboarded;if(v.ai==='claude'||v.ai==='gemini')s.ai=v.ai;if(typeof v.gmodel==='string'&&/^[a-z0-9.\-]{0,60}$/.test(v.gmodel))s.gmodel=v.gmodel;if(MODELS.some(m=>m[0]===v.model))s.model=v.model;for(const m of Object.values(v.meals||{})){const c=cleanMeal(m);s.meals[c.id]=c}for(const[d,k]of Object.entries(v.weights||{}))if(/^\d{4}-\d\d-\d\d$/.test(d)&&n(k))s.weights[d]=r1(k);return s}
 let S;try{S=cleanState(JSON.parse(localStorage.getItem(LS)))}catch(e){S=blank()}
 function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){toast('Phone storage is full. Copy a backup, then delete old meals.')}}
-const getKey=()=>{try{return localStorage.getItem(LSK)||''}catch(e){return''}};
+const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}};
+const lsSet=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}};
+const getKey=()=>lsGet(LSK);const getGKey=()=>lsGet(LSG);
 const setKey=k=>{try{k?localStorage.setItem(LSK,k):localStorage.removeItem(LSK)}catch(e){}};
 
 const tot=m=>{const t={cal:0,p:0,c:0,f:0};for(const i of m.items||[]){t.cal+=n(i.calories);t.p+=n(i.protein);t.c+=n(i.carbs);t.f+=n(i.fat)}const k=n(m.servings)||1;for(const x in t)t[x]*=k;return t};
@@ -376,13 +379,66 @@ async function renderProfile(){
  $('#dataNote').textContent=`${nm} meal${nm===1?'':'s'} and ${Object.keys(S.weights).length} weigh-ins saved ${db&&live?'to your Claude account':'on this device'}.`;
  const b=$('#aiBody');
  if(inClaude()){b.innerHTML='<p class="note" style="margin:6px 0 0">Inside Claude, photos are read by Claude with no API key. The first time, Claude asks you to allow it.</p>';return}
+ const seg=`<div class="seg" id="aiSeg" style="margin-top:8px"><button data-v="gemini" aria-pressed="${S.ai==='gemini'}">Gemini (free key)</button><button data-v="claude" aria-pressed="${S.ai==='claude'}">Claude (paid key)</button></div>`;
+ if(S.ai==='gemini'){
+  const k=getGKey(),cm=S.gmodel,auto=lsGet(LSGM);
+  const opts=[['','Automatic'+(auto?' (now '+auto+')':' (newest Flash model)')],...gList.map(id=>[id,id])];if(cm&&!gList.includes(cm))opts.push([cm,cm]);
+  b.innerHTML=seg+`<p class="note" style="margin:10px 0">Photos are read by Google's Gemini with a free API key. Get one at aistudio.google.com: tap Get API key, then Create API key. The key is saved only on this phone and is sent only to Google.</p>
+  <p class="note" style="margin:0 0 10px">On the free tier, Google may use what you send to improve its products, and people at Google may read it. Food photos are fine; keep faces, documents and private things out of the picture. The free daily limit can change, and it resets at midnight Pacific time. Don't turn on billing for that Google project, or use there becomes paid.</p>
+  <label>Gemini API key<input id="gkIn" type="password" autocomplete="off" placeholder="AIza..." value="${esc(k)}"></label>
+  <label style="margin-top:10px">Model<select id="gmIn">${opts.map(o=>`<option value="${esc(o[0])}"${o[0]===cm?' selected':''}>${esc(o[1])}</option>`).join('')}</select></label>
+  <div class="row" style="margin-top:12px"><button class="btn pri" id="gkSave">Save key</button><button class="btn" id="gkTest">Test it</button>${k?'<button class="btn red" id="gkDel">Remove key</button>':''}</div>`;
+  return;
+ }
  const k=getKey();
- b.innerHTML=`<p class="note" style="margin:6px 0 10px">Photos are read by Claude using your own Anthropic API key. Get one at console.anthropic.com, under API keys. The key is saved only on this phone and is sent only to Anthropic.</p>
+ b.innerHTML=seg+`<p class="note" style="margin:10px 0">Photos are read by Claude using your own Anthropic API key. Get one at console.anthropic.com, under API keys. The key is saved only on this phone and is sent only to Anthropic.</p>
  <label>API key<input id="kIn" type="password" autocomplete="off" placeholder="sk-ant-..." value="${esc(k)}"></label>
  <label style="margin-top:10px">Model<select id="mIn">${MODELS.map(m=>`<option value="${m[0]}"${m[0]===S.model?' selected':''}>${esc(m[1])}</option>`).join('')}</select></label>
  <div class="row" style="margin-top:12px"><button class="btn pri" id="kSave">Save key</button><button class="btn" id="kTest">Test it</button>${k?'<button class="btn red" id="kDel">Remove key</button>':''}</div>`;
 }
 
+/* ---------- Gemini (Google's official @google/genai SDK, bundled) ---------- */
+let GG=null,gList=[];
+const gSchema=()=>JSON.parse(JSON.stringify(SCHEMA,(k,v)=>k==='additionalProperties'?undefined:v));
+async function gClient(key){if(!GG)GG=await import('./vendor/genai.mjs');return new GG.GoogleGenAI({apiKey:key})}
+const gVer=id=>parseFloat((id.match(/gemini-(\d+(?:\.\d+)?)/)||[])[1])||0;
+const gScore=id=>(/flash/.test(id)?1000:0)+(/lite/.test(id)?0:300)+(/(preview|exp)/.test(id)?0:200)+gVer(id)*10;
+async function gModels(ai){
+ const pager=await ai.models.list({config:{pageSize:100}});const ids=[];
+ for await(const m of pager){const id=String(m.name||'').replace(/^models\//,'');const acts=m.supportedActions;
+  if(/^gemini-/.test(id)&&!/(image|tts|audio|live|embed|native|computer|robotics|learnlm|vision)/.test(id)&&(!acts||acts.includes('generateContent')))ids.push(id);
+  if(ids.length>=200)break}
+ return ids.sort((a,b)=>gScore(b)-gScore(a)||(a<b?-1:1));
+}
+function gErr(e){
+ if(GG&&e instanceof GG.ApiError){const m=String(e.message||'');
+  if(e.status===400&&/API_KEY_INVALID|API key not valid/i.test(m))return{code:'gbadkey'};
+  if(e.status===401||e.status===403)return{code:'gbadkey'};
+  if(e.status===429)return{code:'gquota'};
+  if(e.status===404)return{code:'gmissing'};
+  return{code:'gapi',message:m.slice(0,200)}}
+ return e&&e.code?e:{code:'goffline'};
+}
+async function viaGemini(key,text,blob){
+ const ai=await gClient(key);
+ const parts=[];if(blob)parts.push({inlineData:{mimeType:'image/jpeg',data:await b64(blob)}});parts.push({text});
+ const ask=async model=>{
+  const r=await ai.models.generateContent({model,contents:[{role:'user',parts}],config:{systemInstruction:SYS,responseMimeType:'application/json',responseJsonSchema:gSchema()}});
+  const t=r.text;if(!t){if(r.promptFeedback&&r.promptFeedback.blockReason)throw{code:'gblocked'};throw{code:'parse'}}
+  return t;
+ };
+ if(S.gmodel){try{return await ask(S.gmodel)}catch(e){throw gErr(e)}}
+ // Automatic: start with the model that last worked, else ask Google which models this key can use.
+ const tried=new Set();let last=lsGet(LSGM),err=null;
+ if(last){tried.add(last);try{return await ask(last)}catch(e){err=gErr(e);if(err.code!=='gquota'&&err.code!=='gmissing')throw err;lsSet(LSGM,'')}}
+ let ids;try{ids=await gModels(ai)}catch(e){throw gErr(e)}
+ gList=ids;
+ for(const id of ids.filter(x=>!tried.has(x)).slice(0,4)){
+  try{const t=await ask(id);lsSet(LSGM,id);return t}
+  catch(e){err=gErr(e);if(err.code!=='gquota'&&err.code!=='gmissing')throw err}
+ }
+ throw err||{code:'gnomodel'};
+}
 /* ---------- sheets ---------- */
 let lastFocus=null,onClose=null;
 function openSheet(html,close){lastFocus=document.activeElement;onClose=close||null;$('#sheet').innerHTML=html;$('#ov').hidden=false;document.body.style.overflow='hidden';const f=$('#sheet').querySelector('[data-autofocus]')||$('#sheet .x');f&&f.focus({preventScroll:true})}
@@ -451,6 +507,7 @@ async function analyze(mode,o){
   catch(e){if(e&&e.code)throw e;throw{code:'parse'}}
  }
  if(inClaude())throw{code:'nosample'};
+ if(S.ai==='gemini'){const gk=getGKey();if(!gk)throw{code:'gnokey'};return clean(await viaGemini(gk,text,o.blob))}
  const key=getKey();if(!key)throw{code:'nokey'};
  try{return clean(await viaAPI(key,text,o.blob))}
  catch(e){
@@ -461,7 +518,7 @@ async function analyze(mode,o){
 }
 function errText(e){
  const c=e&&e.code;
- return({nokey:'Add your Anthropic API key in Profile to read photos. You can still describe the food or type it in.',badkey:'Anthropic did not accept the API key. Check it in Profile.',rate_limited:'Too many requests just now. Wait a minute and try again.',offline:'Could not reach Claude. Check your internet and try again.',refusal:'Claude declined to read this one. Try another photo, or describe it in words.',parse:'Claude answered in a way the app could not read. Try again.',noimg:'Photo reading is not available here. Describe the food in words instead.',nosample:'Claude is not available on this page right now. Describe the food or type it in.',not_granted:'Claude needs your permission to read photos. Try again and tap Allow.',api:'Claude returned an error: '+(e&&e.message||'unknown')})[c]||'Something went wrong. Try again.';
+ return({nokey:'Add your Anthropic API key in Profile to read photos. You can still describe the food or type it in.',badkey:'Anthropic did not accept the API key. Check it in Profile.',rate_limited:'Too many requests just now. Wait a minute and try again.',offline:'Could not reach Claude. Check your internet and try again.',refusal:'Claude declined to read this one. Try another photo, or describe it in words.',parse:'The answer came back in a form the app could not read. Try again.',noimg:'Photo reading is not available here. Describe the food in words instead.',nosample:'Claude is not available on this page right now. Describe the food or type it in.',not_granted:'Claude needs your permission to read photos. Try again and tap Allow.',api:'Claude returned an error: '+(e&&e.message||'unknown'),gnokey:'Add your free Gemini API key in Profile to read photos. You can still describe the food or type it in.',gbadkey:'Google did not accept the Gemini key. Check it in Profile.',gquota:"Gemini's free limit is used up for now. It resets at midnight Pacific time. You can still describe the food or type it in.",gmissing:'That Gemini model is not available any more. Pick Automatic in Profile.',gnomodel:'Google did not list any Gemini model this key can use.',gblocked:'Gemini declined to read this one. Try another photo, or describe it in words.',goffline:'Could not reach Gemini. Check your internet and try again.',gapi:'Gemini returned an error: '+(e&&e.message||'unknown')})[c]||'Something went wrong. Try again.';
 }
 
 /* ---------- result sheet ---------- */
@@ -574,6 +631,10 @@ $('#gCalc').onclick=()=>openGoals(false);
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.id==='kSave'){const k=str($('#kIn').value,300);S.model=$('#mIn').value;save();setKey(k);renderProfile();toast(k?'Key saved on this phone':'Key removed')}
  if(b.id==='kDel'){setKey('');renderProfile();toast('Key removed')}
+ if(b.closest('#aiSeg')){S.ai=b.dataset.v;save();renderProfile();return}
+ if(b.id==='gkSave'){const k=str($('#gkIn').value,300);S.gmodel=$('#gmIn').value;save();lsSet(LSG,k);renderProfile();toast(k?'Key saved on this phone':'Key removed')}
+ if(b.id==='gkDel'){lsSet(LSG,'');lsSet(LSGM,'');renderProfile();toast('Key removed')}
+ if(b.id==='gkTest'){const k=str($('#gkIn').value,300);if(!k){toast('Paste your key first.');return}if(k!==getGKey())lsSet(LSGM,'');lsSet(LSG,k);S.gmodel=$('#gmIn').value;save();b.disabled=true;b.textContent='Testing…';analyze('text',{text:'one medium apple'}).then(r=>{renderProfile();toast('It works: an apple is about '+fmt(tot({items:r.items}).cal)+' kcal')},er=>{b.disabled=false;b.textContent='Test it';toast(errText(er))})}
  if(b.id==='kTest'){const k=str($('#kIn').value,300);if(!k){toast('Paste your key first.');return}setKey(k);S.model=$('#mIn').value;save();b.disabled=true;b.textContent='Testing…';analyze('text',{text:'one medium apple'}).then(r=>toast('It works: an apple is about '+fmt(tot({items:r.items}).cal)+' kcal'),er=>toast(errText(er))).finally(()=>{b.disabled=false;b.textContent='Test it'})}
 });
 

@@ -20,7 +20,12 @@ Photo estimates are a best guess and are often 10 to 30% off, mostly on portion 
 
 **Inside Claude (the artifact link):** photos are read by Claude with no API key. Your log is saved to your Claude account.
 
-**From GitHub Pages:** open **https://faiqthelegendpr012228-del.github.io/food-tracker/**. In Safari, tap Share, then **Add to Home Screen**. In **Profile → Photo analysis**, paste an Anthropic API key from console.anthropic.com. Each photo costs about 2 to 3 cents on Claude Opus 5.5, less on Sonnet or Haiku (you choose the model in Profile). The key is kept only on the phone and is sent only to Anthropic. The log is saved on the phone, so use **Copy backup** now and then.
+**From GitHub Pages:** open **https://faiqthelegendpr012228-del.github.io/food-tracker/**. In Safari, tap Share, then **Add to Home Screen**. The log is saved on the phone, so use **Copy backup** now and then. In **Profile → Photo analysis**, choose who reads your photos:
+
+- **Gemini (free key):** get a key at aistudio.google.com (Get API key → Create API key) and paste it in. **Automatic** asks Google which models the key can use and picks the newest Flash model; if one is over its free limit, it tries the next. On the free tier Google may use what you send to improve its products and people at Google may read it, so keep faces and private things out of photos. Free limits change without notice and reset at midnight Pacific time. Don't turn on billing for that Google project.
+- **Claude (paid key):** paste an Anthropic API key from console.anthropic.com. Each photo costs about 2 to 3 cents on Claude Opus 5.5, less on Sonnet or Haiku.
+
+Keys are kept only on the phone and are sent only to Google or Anthropic.
 
 ## Files
 
@@ -28,9 +33,10 @@ Photo estimates are a best guess and are often 10 to 30% off, mostly on portion 
 |---|---|
 | `index.html` | The app |
 | `vendor/anthropic.mjs` | Anthropic's official JavaScript SDK (`@anthropic-ai/sdk` 1.20.0), bundled into one file, used only on GitHub Pages |
+| `vendor/genai.mjs` | Google's official Gemini JavaScript SDK (`@google/genai` 3.9.0), bundled into one file, used only on GitHub Pages |
 | `sw.js` | Offline support |
 | `manifest.webmanifest`, `icon-*.png` | Home Screen name and icon |
 
 ## Updating
 
-After changing a file, change `CACHE` in `sw.js` (for example `plateful-v2`). Phones then get the new copy the next time they open the app online.
+After changing a file, change `CACHE` in `sw.js` (for example `plateful-v3`). Phones then get the new copy the next time they open the app online.
