@@ -14,6 +14,8 @@ A calorie and macro tracker for your phone. Snap a photo of your food and Claude
 - **Progress:** calories for the last 14 days against your goal, 7-day averages, and a weight chart.
 - **Profile:** works out your calorie and macro goals from age, height, weight, activity and goal (Mifflin-St Jeor). You can type your own numbers instead.
 
+It knows Pakistani home cooking: each roti, chapati, paratha or naan is counted as its own item, the salan is named (karahi, aloo gosht, daal…), and it assumes home-style oil or ghee unless the salan looks dry.
+
 Photo estimates are a best guess and are often 10 to 30% off, mostly on portion size.
 
 ## Two ways to use it
@@ -39,4 +41,4 @@ Keys are kept only on the phone and are sent only to Google or Anthropic.
 
 ## Updating
 
-After changing a file, change `CACHE` in `sw.js` (for example `plateful-v3`). Phones then get the new copy the next time they open the app online.
+After changing a file, change `CACHE` in `sw.js` (for example `plateful-v4`). Phones then get the new copy the next time they open the app online.
